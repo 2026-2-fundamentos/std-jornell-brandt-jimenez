@@ -3,6 +3,10 @@
 PRE_*/temp/*
 !PRE_*/temp/.gitkeep
 
+# Archivos temporales generados por las actividades
+*/temp/*
+!*/temp/.gitkeep
+
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

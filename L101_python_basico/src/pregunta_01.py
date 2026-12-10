@@ -8,4 +8,13 @@ def pregunta_01():
         214
     """
 
-    raise NotImplementedError
+    import gzip
+
+    total = 0
+    with gzip.open("data/data.csv.gz", "rt") as file:
+        for line in file:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            total += int(line.split("\t")[1])
+    return total

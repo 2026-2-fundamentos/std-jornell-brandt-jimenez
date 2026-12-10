@@ -1,37 +1,69 @@
+from pathlib import Path
+
+import pandas as pd
+
+TEXT_COLUMNS = [
+    "sexo",
+    "tipo_de_emprendimiento",
+    "idea_negocio",
+    "barrio",
+    "línea_credito",
+]
+
+
+def _parse_dates(values):
+    dates = pd.to_datetime(values, format="%d/%m/%Y", errors="coerce")
+    for date_format in ["%Y-%m-%d", "%Y/%m/%d"]:
+        dates = dates.fillna(
+            pd.to_datetime(values, format=date_format, errors="coerce")
+        )
+    return dates
+
+
 def pregunta_01():
-    """
-    El archivo `data/solicitudes_de_credito.csv.gz` contiene las solicitudes de
-    un programa de crédito, pero llegó sucio: tiene una columna de índice que
-    no pertenece a los datos, registros duplicados, registros incompletos y
-    valores que representan lo mismo escritos de formas distintas en los
-    campos de texto, las fechas, el estrato y el monto.
+    df = pd.read_csv(
+        "data/solicitudes_de_credito.csv.gz",
+        sep=";",
+        index_col=0,
+        dtype=str,
+        keep_default_na=False,
+    )
+    columns = list(df.columns)
+    columns[8] = "línea_credito"
+    df.columns = columns
 
-    Su tarea es limpiarlo y guardar el resultado en
-    `submission/solicitudes_de_credito.csv`, usando punto y coma (`;`) como
-    separador y sin el índice de Pandas.
+    for column in TEXT_COLUMNS:
+        df[column] = (
+            df[column]
+            .str.lower()
+            .str.replace("-", " ", regex=False)
+            .str.replace(r"\s+", " ", regex=True)
+            .str.strip()
+            .replace("", pd.NA)
+        )
 
-    El archivo limpio debe cumplir lo siguiente:
+    df["estrato"] = pd.to_numeric(df["estrato"].str.strip(), errors="coerce")
+    df["comuna_ciudadano"] = pd.to_numeric(
+        df["comuna_ciudadano"].replace("", pd.NA), errors="coerce"
+    )
+    df["monto_del_credito"] = pd.to_numeric(
+        df["monto_del_credito"]
+        .str.replace("$", "", regex=False)
+        .str.replace(",", "", regex=False)
+        .str.replace(" ", "", regex=False),
+        errors="coerce",
+    )
+    df["fecha_de_beneficio"] = _parse_dates(df["fecha_de_beneficio"])
+    df["fecha_de_beneficio"] = df["fecha_de_beneficio"].dt.strftime("%Y-%m-%d")
 
-    - Contiene solamente las nueve columnas `sexo`, `tipo_de_emprendimiento`,
-      `idea_negocio`, `barrio`, `estrato`, `comuna_ciudadano`,
-      `fecha_de_beneficio`, `monto_del_credito` y `línea_credito`, en ese
-      orden.
-    - Los campos de texto están en minúsculas y sus palabras separadas por
-      espacios.
-    - `estrato` y `monto_del_credito` son números enteros, sin símbolos ni
-      separadores de miles.
-    - Todas las fechas de `fecha_de_beneficio` usan un mismo formato, por
-      ejemplo `AAAA-MM-DD`.
-    - No hay registros incompletos. La única excepción es
-      `comuna_ciudadano`: sus valores faltantes son parte de los datos
-      originales y deben conservarse.
-    - No hay registros duplicados.
+    required = [column for column in df.columns if column != "comuna_ciudadano"]
+    df = df.dropna(subset=required).drop_duplicates()
 
-    Ejemplo del formato del archivo:
+    df["estrato"] = df["estrato"].astype(int)
+    df["monto_del_credito"] = df["monto_del_credito"].astype(int)
 
-        sexo;tipo_de_emprendimiento;idea_negocio;barrio;estrato;...
-        femenino;comercio;almacen de ropa en;los cerros el vergel;2;...
-        ...
-    """
-
-    raise NotImplementedError
+    submission_dir = Path("submission")
+    submission_dir.mkdir(parents=True, exist_ok=True)
+    df.to_csv(
+        submission_dir / "solicitudes_de_credito.csv", sep=";", index=False
+    )

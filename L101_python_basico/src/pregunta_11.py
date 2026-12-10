@@ -10,4 +10,16 @@ def pregunta_11():
         {"a": 122, "b": 49, "c": 91, ...}
     """
 
-    raise NotImplementedError
+    import gzip
+
+    sums = {}
+    with gzip.open("data/data.csv.gz", "rt") as file:
+        for line in file:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            columns = line.split("\t")
+            value = int(columns[1])
+            for letter in columns[3].split(","):
+                sums[letter] = sums.get(letter, 0) + value
+    return {letter: sums[letter] for letter in sorted(sums)}

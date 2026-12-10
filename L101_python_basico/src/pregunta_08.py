@@ -9,4 +9,16 @@ def pregunta_08():
         [(0, ["C"]), (1, ["B", "E"]), (2, ["A", "E"]), ...]
     """
 
-    raise NotImplementedError
+    import gzip
+
+    letters = {}
+    with gzip.open("data/data.csv.gz", "rt") as file:
+        for line in file:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            columns = line.split("\t")
+            letter = columns[0]
+            value = int(columns[1])
+            letters.setdefault(value, set()).add(letter)
+    return [(value, sorted(letters[value])) for value in sorted(letters)]

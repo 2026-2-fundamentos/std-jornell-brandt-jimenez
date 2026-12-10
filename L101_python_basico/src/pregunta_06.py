@@ -13,4 +13,21 @@ def pregunta_06():
         [("aaa", 1, 9), ("bbb", 1, 9), ...]
     """
 
-    raise NotImplementedError
+    import gzip
+
+    values = {}
+    with gzip.open("data/data.csv.gz", "rt") as file:
+        for line in file:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            metrics = line.split("\t")[4]
+            for pair in metrics.split(","):
+                key, value = pair.split(":")
+                value = int(value)
+                if key not in values:
+                    values[key] = [value, value]
+                else:
+                    values[key][0] = min(values[key][0], value)
+                    values[key][1] = max(values[key][1], value)
+    return [(key, values[key][0], values[key][1]) for key in sorted(values)]

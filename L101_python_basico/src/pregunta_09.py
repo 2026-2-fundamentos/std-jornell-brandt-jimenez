@@ -9,4 +9,16 @@ def pregunta_09():
         {"aaa": 13, "bbb": 16, "ccc": 23, ...}
     """
 
-    raise NotImplementedError
+    import gzip
+
+    counts = {}
+    with gzip.open("data/data.csv.gz", "rt") as file:
+        for line in file:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            metrics = line.split("\t")[4]
+            for pair in metrics.split(","):
+                key = pair.split(":")[0]
+                counts[key] = counts.get(key, 0) + 1
+    return {key: counts[key] for key in sorted(counts)}
